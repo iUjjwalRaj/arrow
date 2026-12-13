@@ -53,11 +53,9 @@ void ConnectionStringParser::ParseConnectionString(const char* str, size_t len,
     else
       ++attr_begin;
 
-    size_t attr_eq_pos = connect_str.rfind('=');
+    size_t attr_eq_pos = connect_str.find('=', attr_begin);
 
-    if (attr_eq_pos == std::string::npos) attr_eq_pos = 0;
-
-    if (attr_begin < attr_eq_pos) {
+    if (attr_eq_pos != std::string::npos && attr_begin < attr_eq_pos) {
       const char* key_begin = connect_str.data() + attr_begin;
       const char* key_end = connect_str.data() + attr_eq_pos;
       std::string key(key_begin, key_end);
