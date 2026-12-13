@@ -19,6 +19,7 @@
 #include "arrow/flight/sql/odbc/odbc_impl/flight_sql_connection.h"
 
 #include "arrow/flight/sql/odbc/odbc_impl/config/configuration.h"
+#include "arrow/flight/sql/odbc/odbc_impl/config/connection_string_parser.h"
 
 #include <set>
 #include <string>
@@ -173,6 +174,33 @@ TEST(ConfigurationTest, GetCustomKeysExcludesDialogKeysCaseInsensitively) {
     expected.insert(arrow::internal::AsciiToUpper(key));
   }
   EXPECT_EQ(expected, ToSet(upper_case_config.GetCustomKeys()));
+}
+
+TEST(ConfigurationTest, ParseConnectionStringPreservesEqualsInValue) {
+  for (const auto& token : {"abc++def==", "abc=def"}) {
+    for (const bool braced : {false, true}) {
+      Configuration config;
+      ConnectionStringParser parser(config);
+      std::string value(token);
+      if (braced) {
+        value = "{" + value + "}";
+      }
+      parser.ParseConnectionString("HOST=localhost;TOKEN=" + value + ";PORT=32010;");
+      EXPECT_EQ(config.Get("HOST"), "localhost");
+      EXPECT_EQ(config.Get("TOKEN"), token);
+      EXPECT_EQ(config.Get("PORT"), "32010");
+    }
+  }
+}
+
+TEST(ConfigurationTest, ParseConfigAttributesPreservesEqualsInValue) {
+  Configuration config;
+  ConnectionStringParser parser(config);
+  const char attributes[] = "HOST=localhost\0TOKEN=abc++def==\0PORT=32010\0";
+  parser.ParseConfigAttributes(attributes);
+  EXPECT_EQ(config.Get("HOST"), "localhost");
+  EXPECT_EQ(config.Get("TOKEN"), "abc++def==");
+  EXPECT_EQ(config.Get("PORT"), "32010");
 }
 
 }  // namespace config
